@@ -1,0 +1,1 @@
+UI revision: removed overlay refresh button; use mobile Chrome user agent and full-height responsive WebView. Forum live service untouched.
