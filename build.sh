@@ -5,8 +5,8 @@ set -e
 : "${ANDROID_HOME:?set ANDROID_HOME to your SDK}"
 BT=$ANDROID_HOME/build-tools/34.0.0
 ANDROID_JAR=$ANDROID_HOME/platforms/android-34/android.jar
-OUT=out
-rm -rf $OUT && mkdir -p $OUT/gen $OUT/classes $OUT/dex
+OUT="$PWD/out"
+rm -rf "$OUT" && mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" assets
 
 # 1. Decode the forum's logo and generate launcher icons from it
 base64 -d icon-source.png.b64 > icon-source.png
@@ -17,7 +17,7 @@ logo = Image.open('icon-source.png').convert('RGBA')
 def on_white(size, scale=0.82):
     bg = Image.new('RGBA', (size, size), (255,255,255,255))
     ls = int(size*scale)
-    l = logo.resize((ls, ls), Image.LANCZOS)
+    l = logo.resize((ls, ls), Image.Resampling.LANCZOS)
     off = (size-ls)//2
     bg.paste(l, (off, off), l)
     return bg
@@ -27,7 +27,7 @@ for d,s in dens.items():
     ic = on_white(s)
     ic.save(f'res/mipmap-{d}/ic_launcher.png')
     mask = Image.new('L', (s,s), 0)
-    ImageDraw.Draw(mask).ellipse([0,0,s,s], fill=255)
+    ImageDraw.Draw(mask).ellipse([0,0,s-1,s-1], fill=255)
     rnd = Image.new('RGBA', (s,s), (0,0,0,0))
     rnd.paste(ic, (0,0), mask)
     rnd.save(f'res/mipmap-{d}/ic_launcher_round.png')
@@ -53,9 +53,10 @@ find $OUT/gen -name '*.java' > $OUT/sources.txt
 echo src/com/technoglat/app/MainActivity.java >> $OUT/sources.txt
 javac -encoding UTF-8 -source 8 -target 8 -classpath $ANDROID_JAR -d $OUT/classes @$OUT/sources.txt
 $BT/d8 --lib $ANDROID_JAR --min-api 24 --output $OUT/dex $(find $OUT/classes -name '*.class')
-(cd $OUT/dex && zip -q $OUT/app-unsigned.apk classes.dex)
+(cd "$OUT/dex" && zip -q "$OUT/app-unsigned.apk" classes.dex)
 $BT/zipalign -f 4 $OUT/app-unsigned.apk $OUT/app-aligned.apk
 
 # 4. Sign (create a keystore first with: keytool -genkeypair -keystore tg.keystore -alias tgkey -keyalg RSA)
-$BT/apksigner sign --ks tg.keystore --out $OUT/technoglat-v1.apk $OUT/app-aligned.apk
+$BT/apksigner sign --ks tg.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias tgkey --out "$OUT/technoglat-v1.apk" "$OUT/app-aligned.apk"
+$BT/apksigner verify "$OUT/technoglat-v1.apk"
 echo "built: $OUT/technoglat-v1.apk"
