@@ -21,7 +21,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
-import android.widget.Button;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
@@ -43,24 +42,23 @@ public class MainActivity extends Activity {
 
         webView = findViewById(getResources().getIdentifier("webview", "id", getPackageName()));
         progress = findViewById(getResources().getIdentifier("progress", "id", getPackageName()));
-        Button refreshButton = findViewById(getResources().getIdentifier("refresh_button", "id", getPackageName()));
-        refreshButton.setOnClickListener(v -> {
-            if (webView.getUrl() == null) loadHome();
-            else webView.reload();
-        });
         splashOverlay = findViewById(getResources().getIdentifier("splash_overlay", "id", getPackageName()));
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
-        s.setLoadWithOverviewMode(true);
+        s.setLoadWithOverviewMode(false);
         s.setUseWideViewPort(true);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // Match normal mobile Chrome so NodeBB serves its responsive mobile layout.
+        String ua = s.getUserAgentString();
+        ua = ua.replace("; wv", "").replace("Version/4.0 ", "");
+        s.setUserAgentString(ua);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
 
